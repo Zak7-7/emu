@@ -486,21 +486,26 @@ const ALM={st:{},lv:{},AC:null,lastB:0,
       let v=null,L=0;
       if(r.on!==false&&live&&M[r.k]){v=r.k==='cel'?bv(M.cel):val(M[r.k]);
         let ok=v!=null;if(ok&&r.ck&&M[r.ck]){const cv=val(M[r.ck]);ok=cv!=null&&(r.cop==='<'?cv<+r.cv:cv>+r.cv)}
-        if(ok)L=(on(r.hi2)&&v>+r.hi2)||(on(r.lo2)&&v<+r.lo2)?2:(on(r.hi1)&&v>+r.hi1)||(on(r.lo1)&&v<+r.lo1)?1:0}
+        if(ok){const m=x=>Math.abs(+x)*.02,lev=g=>(on(r.hi2)&&v>+r.hi2-g(r.hi2))||(on(r.lo2)&&v<+r.lo2+g(r.lo2))?2:(on(r.hi1)&&v>+r.hi1-g(r.hi1))||(on(r.lo1)&&v<+r.lo1+g(r.lo1))?1:0;
+          L=lev(()=>0);if(!L&&s.act&&lev(m))s.keep=1;else s.keep=0}} // υστέρηση: δεν καθαρίζει όσο είναι κοντά στο όριο
       s.v=v;
       if(L>0){s.low=0;if(!s.since)s.since=now;
-        if(now-s.since>=(+r.d||0)*1000&&L>s.act){const up=L>s.act;s.act=L;if(up)this.fire(r,s,L,v)}
+        if(now-s.since>=(+r.d||0)*1000&&L>s.act){s.act=L;if(now<(s.cool||0)&&L<=(s.coolL||0))s.ack=true;else{s.ack=false;this.fire(r,s,L,v)}} // μετά από σίγαση: 30 s χωρίς νέο συναγερμό στο ίδιο επίπεδο
         if(s.act&&v!=null){const hi=on(r.hi1)||on(r.hi2);s.mx=s.mx==null?v:hi?Math.max(s.mx,v):Math.min(s.mx,v);if(s.ev){s.ev.mx=+(+s.mx).toFixed(2);s.ev.d=+((now-s.t0)/1000).toFixed(1)}}}
-      else{s.since=0;if(s.act){if(!s.low)s.low=now;else if(now-s.low>1000){s.act=0;s.ack=false;s.ev=null;s.mx=null}}}
+      else if(s.keep){s.since=0;s.low=0}
+      else{s.since=0;if(s.act){if(!s.low)s.low=now;else if(now-s.low>1000){if(s.ack){s.cool=now+30000;s.coolL=s.act}s.act=0;s.ack=false;s.ev=null;s.mx=null}}}
       if(s.act){lv[r.k]=Math.max(lv[r.k]||0,s.act);if(!s.ack&&(!top||s.act>top.s.act))top={r,s}}}
     this.lv=lv;this.top=top?{txt:this.txt(top.r,top.s.v),lvl:top.s.act}:null;
-    if(top&&top.s.act===2&&top.r.snd!==false&&now-this.lastB>1300){this.lastB=now;this.beep(1450,180,3,90)} // κίνδυνος: επαναλαμβανόμενος ήχος μέχρι να το πατήσεις
+    if(top&&!demo&&top.s.act===2&&top.r.snd!==false&&now-this.lastB>1300){this.lastB=now;this.beep(1450,180,3,90)} // κίνδυνος: επαναλαμβανόμενος ήχος μέχρι να το πατήσεις
     const b=$('#albn');if(b){if(top){const tx=this.txt(top.r,top.s.v);if(b._t!==tx){b._t=tx;b.innerHTML='<span></span><small>'+t('πάτα για σίγαση')+'</small>';b.firstChild.textContent=tx}b.className='on w'+top.s.act;b._r=top.r.id}else if(b.classList.contains('on')){b.className='';b._t=''}}},
   fire(r,s,L,v){const now=Date.now();
+    if(demo){this.log(r,s,L,v,now);return} // Demo: μόνο μήνυμα και χρώμα
     if(r.snd!==false){if(L===2){this.lastB=0}else this.beep(980,140,2,110)}
     this.vib(L===2?[300,150,300,150,300]:[160]);
     if(L===2&&S.almFl!==false){document.body.style.setProperty('--alc','#ff2d2d');document.body.classList.remove('alfl');void document.body.offsetWidth;document.body.classList.add('alfl');setTimeout(()=>document.body.classList.remove('alfl'),1700)}
     if(L===2&&S.almPg!==false&&!edit&&!$('#dlg').classList.contains('open')&&!$('#sp').classList.contains('open')){const i=S.pages.findIndex(p=>p.w.some(w=>w.k===r.k||w.k2===r.k));if(i>=0&&i!==S.cur){S.cur=i;build()}}
+    this.log(r,s,L,v,now)},
+  log(r,s,L,v,now){
     if(LOG.cur){if(!LOG.cur.al)LOG.cur.al=[];if(!s.ev||s.ev.lvl<L){s.t0=s.ev?s.t0:now;const e={t:now-LOG.cur.t0,k:r.k,lvl:L,mx:v==null?null:+(+v).toFixed(2),d:0,m:r.msg||''};LOG.cur.al.push(e);s.ev=e}}},
   ack(){for(const id in this.st){const s=this.st[id];if(s.act)s.ack=true}const b=$('#albn');if(b){b.className='';b._t=''}}};
 addEventListener('pointerdown',()=>{try{if(!ALM.AC){const C=window.AudioContext||window.webkitAudioContext;if(C)ALM.AC=new C()}else if(ALM.AC.state==='suspended')ALM.AC.resume()}catch(e){}},{capture:true,passive:true}); // ο ήχος ξεκλειδώνει με το πρώτο άγγιγμα
