@@ -1069,18 +1069,22 @@ function sup(d,w,v){
 const hasStrip=()=>S.pages.some(p=>p.w.some(x=>x.t==='s'));
 function addStrip(){const g=S.slg||{x:2,y:4,w:7,h:88};S.pages[S.cur].w.push(Object.assign({},g,{t:'s',k:'rpm'}));save()}
 function rmStrip(){S.pages.forEach(p=>{const i=p.w.findIndex(x=>x.t==='s');if(i>=0){S.slg=Object.assign({},p.w[i]);p.w.splice(i,1)}});save()}
-function sdlg(w){
+function sdlg(w,isNew){
   const c=(id,v)=>'<input type="color" id="'+id+'" value="'+v+'" style="width:44px;padding:2px">';
-  D(`<h3>Μπάρα στροφών (shift light)</h3>
+  D(`<h3>Shift light</h3>
+  <label>Μέγιστες στροφές κινητήρα<input data-g="rpmMax" value="${S.rpmMax??''}"></label>
+  <label>Αναβόσβημα οθόνης στις στροφές<input data-g="shift" value="${S.shift??''}"></label>
+  <label>Χρώμα αναβοσβήματος<input type="color" data-g="col" value="${S.col}" style="width:56px;padding:2px"></label>
   <label>Αρχίζει στο % των στροφών<input id="s_st" value="${w.st??40}"></label>
   <label>Χρώματα (1ο, 2ο, 3ο)<span>${c('s_c1',w.c1||'#22c55e')} ${c('s_c2',w.c2||'#ff9a00')} ${c('s_c3',w.c3||'#ff2d2d')}</span></label>
   <label>Χρώμα σβηστού (κενού)${c('s_cu',w.cu||'#5a5a5a')}</label>
-  <div class="h">Μέγιστες στροφές κινητήρα τώρα: ${S.rpmMax||M.rpm.max} (αλλάζει από το μενού Shift light).</div>
-  <div><button id="f_ok">Αποθήκευση</button> <button id="f_del">Διαγραφή</button> <button id="f_x">Κλείσιμο</button></div>`);
+  <div><button id="f_ok">Αποθήκευση</button> ${isNew?'':'<button id="f_del">Διαγραφή</button> '}<button id="f_x">Κλείσιμο</button></div>`);
   $('#f_x').onclick=closeD;
-  $('#f_del').onclick=()=>{if(!cf('Διαγραφή οργάνου;'))return;if(LKP()){const a=S.pages[S.cur].w;a.splice(a.indexOf(w),1);if(!a.length)delete S.pages[S.cur].lk;save()}else rmStrip();closeD();build()}; // σε έτοιμο layout: μόνο αυτή η μπάρα
+  if(!isNew)$('#f_del').onclick=()=>{if(!cf('Διαγραφή οργάνου;'))return;const a=S.pages[S.cur].w;a.splice(a.indexOf(w),1);if(!a.length)delete S.pages[S.cur].lk;save();closeD();build()}; // μόνο αυτό το shift light
   $('#f_ok').onclick=()=>{w.st=cl(+$('#s_st').value||0,0,95);
-    w.c1=$('#s_c1').value;w.c2=$('#s_c2').value;w.c3=$('#s_c3').value;w.cu=$('#s_cu').value;save();closeD();build()};
+    w.c1=$('#s_c1').value;w.c2=$('#s_c2').value;w.c3=$('#s_c3').value;w.cu=$('#s_cu').value;
+    if(isNew){w.t='s';w.k='rpm';if(GRP()){if(!gNew(w)){toast(t('Δεν υπάρχει χώρος εδώ'));return}}else Object.assign(w,{x:4,y:4,w:60,h:14});S.pages[S.cur].w.push(w)}
+    save();closeD();build()};
 }
 function dots(st){const d=document.createElement('div');d.id='dots';d.innerHTML=S.pages.map((p,i)=>'<i'+(i===S.cur?' class="on"':'')+'></i>').join('');st.appendChild(d)}
 function build(){
@@ -1128,7 +1132,7 @@ function gPrep(pg){const G=GD();if(!G.W||!G.H)return G;
 // νέο όργανο στο κελί που πατήθηκε: τυπικό μέγεθος, μικραίνει αν δεν χωράει
 let NEWAT=null;
 function gNew(w){const G=GD(),pg=S.pages[S.cur],at=NEWAT||{x:0,y:0};NEWAT=null;
-  const L=gSq(w)?[[12,12],[11,11],[10,10],[9,9],[8,8],[7,7],[6,6]]:w.t==='r'?[[15,3],[13,3],[10,2],[8,2],[6,1]]:[[9,6],[8,5],[7,5],[6,4],[5,3],[4,3]];
+  const L=gSq(w)?[[12,12],[11,11],[10,10],[9,9],[8,8],[7,7],[6,6]]:w.t==='s'?[[18,3],[15,3],[12,2],[9,2],[6,1]]:w.t==='r'?[[15,3],[13,3],[10,2],[8,2],[6,1]]:[[9,6],[8,5],[7,5],[6,4],[5,3],[4,3]];
   for(const [gw,gh] of L){let b=null,bd=1e9;for(let y=at.y-gh+1;y<=at.y;y++)for(let x=at.x-gw+1;x<=at.x;x++){const c={gx:x,gy:y,gw,gh},d=(x-at.x)**2+(y-at.y)**2;if(d<bd&&gOk(w,c,G,pg)){bd=d;b=c}}
     if(b){Object.assign(w,b);gPct(w,G);return true}}
   return false}
@@ -1238,7 +1242,7 @@ function dlgW(w,isNew){
   const op=v=>['peak','bat','afr','gear','oilp','oilt','spd','iat'].map(k=>'<option value="'+k+'"'+(v===k?' selected':'')+'>'+({peak:'Peak',bat:'Μπαταρία (Volt)',afr:'AFR',gear:'Ταχύτητα κιβωτίου',oilp:'Πίεση λαδιού',oilt:'Θερμοκρασία λαδιού',spd:'Ταχύτητα (km/h)',iat:'IAT'})[k]+'</option>').join('');
   const xr=mx?'<label id="r_xn">Έξτρα οθόνες<select id="f_xn">'+[...Array(mx+1).keys()].map(i=>'<option value="'+i+'"'+(xs.length===i?' selected':'')+'>'+(i?i:'Όχι')+'</option>').join('')+'</select></label><label id="r_x1">Οθόνη 1<select id="f_x1">'+op(xs[0])+'</select></label><label id="r_x2">Οθόνη 2<select id="f_x2">'+op(xs[1])+'</select></label>':'';
   D(`<div id="f_pvw"><div id="f_pv"></div></div><h3>${isNew?'Νέο όργανο':'Όργανο'}</h3>
-  <label>Τύπος<select id="f_t"><option value="b"${w.t==='b'?' selected':''}>Κουτάκι</option><option value="g"${w.t==='g'?' selected':''}>Αναλογικό</option><option value="r"${w.t==='r'?' selected':''}>Μπάρα</option></select></label>
+  <label>Τύπος<select id="f_t"><option value="b"${w.t==='b'?' selected':''}>Κουτάκι</option><option value="g"${w.t==='g'?' selected':''}>Αναλογικό</option><option value="r"${w.t==='r'?' selected':''}>Μπάρα</option><option value="s">Shift light</option></select></label>
   <label class="rq">Σχήμα<select id="f_q"><option value="">Κύκλος</option><option value="q"${w.q==='q'?' selected':''}>1/4</option></select></label>
   <label class="rq rqc">Γωνία<select id="f_qc">${[['tl','Πάνω αριστερά'],['tr','Πάνω δεξιά'],['bl','Κάτω αριστερά'],['br','Κάτω δεξιά']].map(o=>'<option value="'+o[0]+'"'+((w.qc||'tl')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')}</select></label>
   <label>Κανάλι<select id="f_k">${o}<option value="clk"${w.k==='clk'?' selected':''}>Ρολόι (ώρα)</option><option value="grd"${w.k==='grd'?' selected':''}>Κλίση δρόμου %</option>${['cel','turbo','gm','vgps','p100','p200','p60','pq','dyno'].map(k=>'<option value="'+k+'"'+((k==='gm'?isGm(w):w.k===k)?' selected':'')+'>'+({cel:'Check engine',turbo:'Turbo timer (δευτ.)',gm:'G-meter (κύκλος)',vgps:'Ταχύτητα km/h (GPS)',p100:'Χρονόμετρο 0–100',p200:'Χρονόμετρο 100–200',p60:'Χρονόμετρο 60–130',pq:'Χρονόμετρο 400 m',dyno:'Dyno'})[k]+'</option>').join('')}</select></label>
@@ -1289,7 +1293,7 @@ function dlgW(w,isNew){
       if(isq){['#f_dl'].forEach(i=>{const e=$(i);if(e)e.closest('label').style.display='none'});if(mx)['#r_xn','#r_x1','#r_x2'].forEach(i=>{const e=$(i);if(e)e.style.display='none'})}
       if(!$('#f_q')._b){$('#f_q')._b=1;$('#f_q').addEventListener('change',syncT)}}
     };
-  $('#f_t').onchange=syncT;if(mx)$('#f_xn').onchange=syncT;syncT();
+  $('#f_t').onchange=()=>{if($('#f_t').value==='s'){if(PV)refs.delete(PV.w);PV=null;w.t='s';w.k='rpm';sdlg(w,isNew);return}syncT()};if(mx)$('#f_xn').onchange=syncT;syncT();
   if(LKP()&&!isNew){['#f_t','#f_sz'].forEach(i=>{const e=$(i);if(e)e.closest('label').style.display='none'});}
   $('#f_k').onchange=()=>{const c=M[$('#f_k').value];$('#f_lb').placeholder=t(cn(c));$('#f_min').value=dmin(c);$('#f_max').value=dmax(c);syncT()};syncT();
   $('#f_x').onclick=closeD;
@@ -1827,7 +1831,7 @@ function menu(){
   h+='<div id="mcard"><i id="cdot"'+(btOn()?' class="on"':'')+'></i><div class="mct"><div id="mct1"></div><small id="mct2"></small><small id="mrec"'+(LOG.cur?' class="on"':'')+'>● REC</small></div><button data-a="'+(BT.want?'x':'c')+'">'+(BT.want?'Αποσύνδεση':'Σύνδεση Bluetooth')+'</button></div>';
   h+='<div class="msec">ΟΘΟΝΗ</div>'+mi('edit','edit','Επεξεργασία σελίδας')+mi('lay','grid','Έτοιμα layouts')
     +mi('look','palette','Εμφάνιση')+sub('look',[['t','Θέμα οργάνων'],['b','Φόντο και logo'],['u','Μονάδες εμφάνισης']])
-    +mi('sl','bell','Shift light')+mi('alm','bell','Alarms');
+    +mi('alm','bell','Alarms');
   h+='<div class="msec">ΕΡΓΑΛΕΙΑ</div><div class="mqg">'+mq('dyno','dyno','Dyno')+mq('logs','log','Καταγραφές')+mq('perf','timer','Χρονόμετρο')+mq('gm','gmeter','G-meter')+'</div>'
     +sub('dyno',[['dr','Νέα μέτρηση'],['dc','Στοιχεία αυτοκινήτου'],['dh','Αποθηκευμένες μετρήσεις']]);
   h+='<div class="msec">ΡΥΘΜΙΣΕΙΣ</div>'+mi('set','gear','Ρυθμίσεις')
