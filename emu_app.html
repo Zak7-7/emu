@@ -497,7 +497,9 @@ const ARW=w=>isGm(w)?1:w.t==='g'?(thm()==='h'&&w.q!=='q'?1.43:1):w.t==='b'?tAR(w
 const pos=(d,w)=>{let x=w.x,y=w.y,ww=w.w,hh=w.h;const A=ARW(w),st=$('#stage'),W=st&&st.clientWidth,H=st&&st.clientHeight;
   if(A&&W&&H){const pw=ww*W/100,ph=hh*H/100,qw=Math.min(pw,ph*A),qh=qw/A,nw=qw/W*100,nh=qh/H*100;x+=(ww-nw)/2;y+=(hh-nh)/2;ww=nw;hh=nh} // σχήμα μόνο στην εμφάνιση
   d.style.left=x+'%';d.style.top=y+'%';d.style.width=ww+'%';d.style.height=hh+'%'};
-if(window.ResizeObserver)new ResizeObserver(()=>{for(const [w,d] of refs)if(ARW(w)&&d.isConnected)pos(d,w)}).observe($('#stage')); // π.χ. όταν κλείνει το πληκτρολόγιο
+if(window.ResizeObserver){let rt=0;new ResizeObserver(()=>{for(const [w,d] of refs)if(ARW(w)&&d.isConnected)pos(d,w);
+  clearTimeout(rt);rt=setTimeout(()=>{const st=$('#stage'),dl=$('#dlg');if(!st||DRG||(dl&&dl.classList.contains('open')))return; // οι θέσεις του πλέγματος εξαρτώνται από πλάτος/ύψος: αν άλλαξε το μέγεθος από το τελευταίο build, ξαναστήνεται
+    if(st.clientWidth&&st.clientHeight&&(st.clientWidth!==st._bw||st.clientHeight!==st._bh))build()},250)}).observe($('#stage'))} // π.χ. όταν κλείνει το πληκτρολόγιο
 
 // Κουτάκι στο θέμα LED τόξο: αριθμοί 7-segment με την ίδια κλίση (-6°) όπως στα όργανα
 // sk = κλίση, gh = "σβηστά" 8άρια από πίσω (θέμα Ψηφιακό LCD)
@@ -984,7 +986,7 @@ function ssvg(w,th,L,vert){
   else if(th==='f'){b='<rect x="2" y="4" width="'+(L-4)+'" height="62" rx="31" fill="#05070A" stroke="#1A1D22" stroke-width="2"/>'+seg(Math.max(10,Math.round(len/8.7)),x0+16,22,0,2.7,26,'',1.5)}
   else if(th==='k'){b='<defs><pattern id="cbs" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#141414"/><rect width="6" height="6" fill="#222"/><rect x="6" y="6" width="6" height="6" fill="#222"/></pattern></defs><rect x="2" y="2" width="'+(L-4)+'" height="66" rx="10" fill="url(#cbs)" stroke="#777" stroke-width="2"/><rect x="'+x0+'" y="18" width="'+len+'" height="34" fill="'+(cu||'#2c2c2c')+'"/><rect class="sf" data-l="'+len+'" x="'+x0+'" y="18" width="0" height="34"/>'}
   else if(th==='h'){b='<rect x="2" y="2" width="'+(L-4)+'" height="66" rx="14" fill="#0A0A0B" stroke="#3A3C40" stroke-width="2"/><line x1="'+x0+'" y1="50" x2="'+x1+'" y2="50" stroke="#ddd" stroke-width="1.5"/><rect x="'+(x0+len*.8)+'" y="45" width="'+len*.2+'" height="5" fill="'+(w.c3||'#ff2d2d')+'"/>'+ticks(30,40,50)+'<g class="sp" data-a="'+x0+','+x1+'" transform="translate('+x0+' 0)"><line x1="0" y1="56" x2="0" y2="10" stroke="'+(w.c3||'#ff2d2d')+'" stroke-width="4" stroke-linecap="round"/><circle cx="0" cy="56" r="6" fill="#2A2B2E"/></g><rect class="sx" x="2" y="2" width="'+(L-4)+'" height="66" rx="14" fill="'+(w.c3||'#ff2d2d')+'" opacity="0"/>'}
-  else if(th==='d'){const tl=vert?len:Math.max(60,len-120);b='<rect x="2" y="4" width="'+(L-4)+'" height="62" rx="12" fill="#0A0A0B" stroke="#555"/><rect x="'+x0+'" y="22" width="'+tl+'" height="26" rx="13" fill="'+(cu||'#2c2c2c')+'"/><rect class="sf" data-l="'+tl+'" data-m="26" x="'+x0+'" y="22" width="26" height="26" rx="13"/>'+(vert?'':'<text class="sv" x="'+(L-P-6)+'" y="46" text-anchor="end" font-family="GBar,\'Arial Narrow\',sans-serif" font-weight="600" font-size="24" fill="#fff">-</text>')}
+  else if(th==='d'){const tl=len;b='<rect x="2" y="4" width="'+(L-4)+'" height="62" rx="12" fill="#0A0A0B" stroke="#555"/><rect x="'+x0+'" y="22" width="'+tl+'" height="26" rx="13" fill="'+(cu||'#2c2c2c')+'"/><rect class="sf" data-l="'+tl+'" data-m="26" x="'+x0+'" y="22" width="26" height="26" rx="13"/>'}
   else b=seg(Math.max(8,Math.round(len/19)),x0,14,0,4,40,' transform="skewX(-6)"'); // LED τόξο (και προεπιλογή)
   return vert?'<svg viewBox="0 0 70 '+L+'"><g transform="translate(0 '+L+') rotate(-90)">'+b+'</g></svg>':'<svg viewBox="0 0 '+L+' 70">'+b+'</svg>'}
 function sdraw(d,w){const W=d.clientWidth,H=d.clientHeight;if(!W||!H)return;const vert=H>W*1.15,L=Math.round(cl(70*Math.max(W,H)/Math.max(1,Math.min(W,H)),240,2400)),k=vert+'|'+thm()+'|'+Math.round(L/20);
@@ -1023,7 +1025,7 @@ function sdlg(w){
 }
 function dots(st){const d=document.createElement('div');d.id='dots';d.innerHTML=S.pages.map((p,i)=>'<i'+(i===S.cur?' class="on"':'')+'></i>').join('');st.appendChild(d)}
 function build(){
-  const st=$('#stage'),pg=S.pages[S.cur];st.innerHTML='';refs.clear();DRG=null;dots(st);
+  const st=$('#stage'),pg=S.pages[S.cur];st.innerHTML='';refs.clear();DRG=null;dots(st);st._bw=st.clientWidth;st._bh=st.clientHeight;
   st.classList.toggle('ed',edit);st.classList.toggle('lk',LKP());$('#pa').style.display=(S.cur===S.pages.length-1&&!edit)?'':'none';$('#hb').textContent=edit?'✓':'☰';document.body.classList.toggle('edm',edit);$('#rs').style.display=edit?'':'none';$('#pd').style.display=edit&&S.pages.length>1?'':'none';$('#hb').style.color=edit?'#4cd07d':'';
   stSet();
   if(!pg.w.length&&!S.orient&&!S.setup&&!edit){const e=document.createElement('div');e.id='empty';e.dataset.ch=1;e.style.flexDirection='column';e.style.gap='14px';
@@ -1141,7 +1143,8 @@ function drawW(){
   const r=val(M.rpm);document.body.style.setProperty('--sl',S.col);
   document.body.classList.toggle('flash',on(S.shift)&&r!=null&&r>=S.shift);
 }
-setInterval(()=>{
+let RZT=0;setInterval(()=>{
+  {const st=$('#stage'),dl=$('#dlg');if(st&&st.clientWidth&&st.clientHeight&&(st.clientWidth!==st._bw||st.clientHeight!==st._bh)&&!DRG&&!(dl&&dl.classList.contains('open'))){if(++RZT>=3){RZT=0;build()}}else RZT=0} // εφεδρεία: το μέγεθος της σκηνής άλλαξε από το τελευταίο build (π.χ. πληκτρολόγιο)
   if(demo)sim();
   if(RP.on)RP.step();
   LOG.tick();{const e=$('#lg_st');if(e)lgStat(e)}
