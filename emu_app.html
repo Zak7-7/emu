@@ -493,7 +493,7 @@ const ALM={st:{},lv:{},AC:null,lastB:0,
         if(s.act&&v!=null){const hi=on(r.hi1)||on(r.hi2);s.mx=s.mx==null?v:hi?Math.max(s.mx,v):Math.min(s.mx,v);if(s.ev){s.ev.mx=+(+s.mx).toFixed(2);s.ev.d=+((now-s.t0)/1000).toFixed(1)}}}
       else{s.since=0;if(s.act){if(!s.low)s.low=now;else if(now-s.low>1000){s.act=0;s.ack=false;s.ev=null;s.mx=null}}}
       if(s.act){lv[r.k]=Math.max(lv[r.k]||0,s.act);if(!s.ack&&(!top||s.act>top.s.act))top={r,s}}}
-    this.lv=lv;
+    this.lv=lv;this.top=top?{txt:this.txt(top.r,top.s.v),lvl:top.s.act}:null;
     if(top&&top.s.act===2&&top.r.snd!==false&&now-this.lastB>1300){this.lastB=now;this.beep(1450,180,3,90)} // κίνδυνος: επαναλαμβανόμενος ήχος μέχρι να το πατήσεις
     const b=$('#albn');if(b){if(top){const tx=this.txt(top.r,top.s.v);if(b._t!==tx){b._t=tx;b.innerHTML='<span></span><small>'+t('πάτα για σίγαση')+'</small>';b.firstChild.textContent=tx}b.className='on w'+top.s.act;b._r=top.r.id}else if(b.classList.contains('on')){b.className='';b._t=''}}},
   fire(r,s,L,v){const now=Date.now();
@@ -504,6 +504,16 @@ const ALM={st:{},lv:{},AC:null,lastB:0,
     if(LOG.cur){if(!LOG.cur.al)LOG.cur.al=[];if(!s.ev||s.ev.lvl<L){s.t0=s.ev?s.t0:now;const e={t:now-LOG.cur.t0,k:r.k,lvl:L,mx:v==null?null:+(+v).toFixed(2),d:0,m:r.msg||''};LOG.cur.al.push(e);s.ev=e}}},
   ack(){for(const id in this.st){const s=this.st[id];if(s.act)s.ack=true}const b=$('#albn');if(b){b.className='';b._t=''}}};
 addEventListener('pointerdown',()=>{try{if(!ALM.AC){const C=window.AudioContext||window.webkitAudioContext;if(C)ALM.AC=new C()}else if(ALM.AC.state==='suspended')ALM.AC.resume()}catch(e){}},{capture:true,passive:true}); // ο ήχος ξεκλειδώνει με το πρώτο άγγιγμα
+// Android: μόνιμη ειδοποίηση (foreground service) όσο είμαστε συνδεδεμένοι: κρατάει ζωντανά Bluetooth, alarms και καταγραφή στο παρασκήνιο
+const FGS={on:false,t:0,
+  P(){try{return window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='android'&&Capacitor.Plugins&&Capacitor.Plugins.Fgs}catch(e){return null}},
+  txt(){const f=k=>{const c=M[k],v=val(c);return v==null?'-':(+v).toFixed(dec(c))},u=UN();
+    return t('Νερό')+' '+f('ect')+'°'+u.t+'  ·  Boost '+f('boost')+' '+u.p+'  ·  AFR '+f('afr')},
+  tick(){const P=this.P();if(!P||S.fgsOff)return;const now=Date.now(),want=BT.want&&(BT.s==='live'||BT.s==='re');
+    if(want&&!this.on){if(document.hidden)return;this.on=true;this.t=0;P.start({title:'ECU Data View',text:t('Σύνδεση…')}).catch(()=>{this.on=false})}
+    else if(!want&&this.on){this.on=false;P.stop().catch(()=>{});return}
+    if(this.on&&now-this.t>2000){this.t=now;const a=ALM.top;
+      P.update({title:'ECU Data View · '+(BT.s==='live'&&!OFF()?(BT.name||'EMU'):t('Επανασύνδεση…')),text:this.txt(),alarm:a?a.txt:'',danger:!!(a&&a.lvl>1)}).catch(()=>{})}}};
 function fromBase(k,v,u){u=u||UN();if(v==null)return v;const d=KIND[k];
   if(d==='t')return u.t==='F'?v*1.8+32:v;
   if(d==='s')return u.s==='mph'?v*.621371:v;
@@ -1212,7 +1222,7 @@ let RZT=0;setInterval(()=>{
   if(demo)sim();
   if(RP.on)RP.step();
   LOG.tick();{const e=$('#lg_st');if(e)lgStat(e)}
-  GP.tick();TT.tick();topInd();try{ALM.tick()}catch(e){}if(typeof PF!=='undefined')PF.tick();if(typeof GM!=='undefined'&&GM.open)GM.draw();
+  GP.tick();TT.tick();topInd();try{ALM.tick()}catch(e){}try{FGS.tick()}catch(e){}if(typeof PF!=='undefined')PF.tick();if(typeof GM!=='undefined'&&GM.open)GM.draw();
   if(!TL.on&&!TL.ios&&TL.need())TL.start();
   if(TL.on&&!demo){const sv=OFF()?null:bv(M.spd);if(sv!=null){TL.ecu=Date.now();TL.spd(sv/3.6,Date.now())}else if(Date.now()-TL.ecu>2000)TL.ecu=0}
   {const e=$('#gr_v');if(e){const v=bv(GRD);e.textContent=v==null?(S.grd0||demo?'-':t('Κάνε μηδενισμό')):(v>0?'+':'')+v.toFixed(1)+' %'}}
